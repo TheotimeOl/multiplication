@@ -27,12 +27,14 @@ let next_pow2 n =
   done;
   !p
 
+(* ajoute le pading à a pour que il contienne len chiffres*)
 let pad_to len a =
   let res = Array.make len 0 in
   let n = min len (Array.length a) in
-  Array.blit a 0 res 0 n;
+  Array.blit a 0 res 0 n; (*recopie dans res à partir de l'indice 0 tout ce qu'il à a dans a *)
   res
 
+(*Somme a et b, sans préter attention à la base car c'est réglé aprés*)
 let add_signed a b =
   let la = Array.length a in 
   let lb = Array.length b in
@@ -45,6 +47,7 @@ let add_signed a b =
   done;
   res
 
+(*Soustrait a et b, sans préter attention à la base car c'est réglé aprés*)
 let sub_signed a b =
   let la = Array.length a and lb = Array.length b in
   let n = max la lb in
@@ -56,6 +59,7 @@ let sub_signed a b =
   done;
   res
 
+(*acc + term * base^shift, pour reconstituer la somme de karatsuba*)
 let shift_add acc term shift =
   let lt = Array.length term in
   let need = shift + lt in
@@ -68,7 +72,8 @@ let shift_add acc term shift =
   done;
   res
 
-let propagate_carries a =
+(*propage les retenues à la fin*)
+let propager_retenues a =
   let n = Array.length a in
   let res = Array.copy a in
   let carry = ref 0 in
@@ -82,7 +87,7 @@ let propagate_carries a =
     res.(i) <- r;
     carry := q
   done;
-  if !carry = 0 then normalise res
+  if !carry = 0 then normalise res (*Si il reste encore un reste au bout du tableau*)
   else
     let extra = ref [] in
     let c = ref !carry in
@@ -101,6 +106,7 @@ let propagate_carries a =
     Array.blit ext_arr 0 out n (Array.length ext_arr);
     normalise out
 
+(**)
 let split_half a =
   let n = Array.length a in
   let m = n / 2 in
@@ -108,7 +114,7 @@ let split_half a =
   let hi = Array.sub a m (n - m) in
   (lo, hi)
 
-(*$z_1 = (a_0+a_1)(b_0+b_1) - z_2 - z_0$*)
+(*z_1 = (a_0+a_1)(b_0+b_1) - z_2 - z_0, sans faire attention aux retenues*)
 let rec karatsuba_raw a b =
   let n = Array.length a in
   if n = 1 then
@@ -132,8 +138,9 @@ let rec karatsuba_raw a b =
 let karatsuba a b =
   let na = normalise a and nb = normalise b in
   let len = next_pow2 (max (Array.length na) (Array.length nb)) in
-  let pa = pad_to len na and pb = pad_to len nb in
-  propagate_carries (karatsuba_raw pa pb)
+  let pa = pad_to len na in
+  let pb = pad_to len nb in
+  propager_retenues (karatsuba_raw pa pb)
 
 (*Conversions et affichage*)
 
