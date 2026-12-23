@@ -9,8 +9,8 @@ ALGOS = [
     ("karatsuba", "karatsuba/karatsuba.ml", "karatsuba"),
     ("schonhage", "schonhage_strassen/schonhage_strassen.ml", "schonhage_strassen"),
 ]
-TAILLES = [2**i for i in range(6, 18)]  # nombre de cases de 10 bits
-LIMITE = 5.0  # au-delà (secondes par produit), on arrête cet algo
+TAILLES = [2**i for i in range(6, 30)]  # nombre de cases de 10 bits
+LIMITE = 360  # au-delà (secondes par produit), on arrête cet algo
 
 MAIN = """
 (*mesure*)
@@ -49,17 +49,31 @@ arretes = set()
 lignes = ["cases," + ",".join(a[0] for a in ALGOS)]
 print("".join(f"{x:>14}" for x in ["cases"] + [a[0] for a in ALGOS]))
 for n in TAILLES:
+    if len(arretes) == len(ALGOS):
+        break
     temps, empreintes = [], set()
     for nom, _, _ in ALGOS:
         if nom in arretes:
             temps.append("")
             continue
-        t, h = subprocess.run([str((build / nom).resolve()), str(n)], check=True,
-                              capture_output=True, text=True).stdout.split()
-        temps.append(t)
+        try:
+            # +1 s de marge pour lancer le programme et générer les nombres
+            sortie = subprocess.run([str((build / nom).resolve()), str(n)], check=True,
+                                    capture_output=True, text=True,
+                                    timeout=LIMITE + 1).stdout
+        except subprocess.TimeoutExpired:
+            arretes.add(nom)  # seul cet algo est arrêté
+            temps.append("")
+            print(f"{nom} : limite dépassée à {n} cases, arrêté", flush=True)
+            continue
+        t, h = sortie.split()
         empreintes.add(h)
         if float(t) > LIMITE:
             arretes.add(nom)
+            temps.append("")
+            print(f"{nom} : limite dépassée à {n} cases, arrêté", flush=True)
+        else:
+            temps.append(t)
     print("".join(f"{x:>14}" for x in [n] + [t or "-" for t in temps]), flush=True)
     if len(empreintes) > 1:
         print(f"ATTENTION : les résultats diffèrent pour {n} cases")
