@@ -20,7 +20,7 @@ let normalise i =
     Array.sub i 0 (!n + 1)
 
 (*Algo naif:*)
-let mul_naive a b =
+let naif a b =
   let na = Array.length a in
   let nb = Array.length b in
   let res = Array.make (na + nb) 0 in
@@ -103,7 +103,7 @@ let grandnombre_of_string s =
 let mult_str_to_grandnombre sa sb =
   let ba = grandnombre_of_string sa in
   let bb = grandnombre_of_string sb in
-  mul_naive ba bb
+  naif ba bb
 
 let print_grandnombre a =
     print_endline (string_of_grandnombre a)  

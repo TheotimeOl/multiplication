@@ -114,11 +114,18 @@ let split_half a =
   let hi = Array.sub a m (n - m) in
   (lo, hi)
 
+(*multiplication naive si on est sous un certains seuil, comme pour schonhage*)
+let mult_naive a b =
+  let res = Array.make (Array.length a + Array.length b) 0 in
+  Array.iteri (fun i x ->
+    Array.iteri (fun j y -> res.(i + j) <- res.(i + j) + x * y) b) a;
+  res
+
 (*z_1 = (a_0+a_1)(b_0+b_1) - z_2 - z_0, sans faire attention aux retenues*)
 let rec karatsuba_raw a b =
   let n = Array.length a in
-  if n = 1 then
-    [| a.(0) * b.(0) |]
+  if n <= 64 then
+      mult_naive a b
   else
     let m = n / 2 in
     let a0, a1 = split_half a in
